@@ -42,6 +42,8 @@ namespace RationalFraction
             get { return _b; }
             set
             {
+                if (value == 0)
+                    throw new ArgumentException("Знаменатель не может быть равен нулю.");
                 _b = value;
                 Sokr();
             }
@@ -49,6 +51,8 @@ namespace RationalFraction
 
         public Rational(int a, int b)
         {
+            if (b == 0)
+                throw new ArgumentException("Знаменатель не может быть равен нулю.");
             _a = a;
             _b = b;
             Sokr();
@@ -93,14 +97,16 @@ namespace RationalFraction
                 return;
             }
 
+            // Исправление замечания 3: нормализация знака
+            if (_b < 0)
+            {
+                _a = -_a;
+                _b = -_b;
+            }
+
             int nod = NOD(Math.Abs(_a), Math.Abs(_b));
             _a = _a / nod;
             _b = _b / nod;
-
-            // ОШИБКА 3: убрана нормализация знака.
-            // Если числитель и знаменатель оба отрицательные,
-            // дробь останется с минусом в знаменателе.
-            // Например, -2/-4 должно стать 1/2, а станет -1/-2.
         }
 
         public Rational Add(Rational other)
@@ -126,6 +132,10 @@ namespace RationalFraction
 
         public Rational Div(Rational other)
         {
+            // Исправление замечания 2: проверка деления на ноль
+            if (other._a == 0)
+                throw new DivideByZeroException("Деление на ноль невозможно. Числитель делителя равен нулю.");
+
             int result_a = _a * other._b;
             int result_b = _b * other._a;
             return new Rational(result_a, result_b);
@@ -249,7 +259,16 @@ namespace RationalFraction
             Console.WriteLine("Ввод дроби " + name + ":");
 
             int num = ReadInt("Введите числитель: ");
-            int den = ReadInt("Введите знаменатель: ");
+
+            // Исправление замечания 1: проверка знаменателя на ноль
+            int den;
+            while (true)
+            {
+                den = ReadInt("Введите знаменатель: ");
+                if (den != 0)
+                    break;
+                Console.WriteLine("Ошибка! Знаменатель не может быть равен нулю. Повторите ввод.");
+            }
 
             return new Rational(num, den);
         }
@@ -321,10 +340,18 @@ namespace RationalFraction
                         break;
 
                     case "4":
-                        result = drob1 / drob2;
-                        Console.WriteLine("=== Деление ===");
-                        Console.Write(drob1.GetStr() + " / " + drob2.GetStr() + " = ");
-                        result.Print();
+                        try
+                        {
+                            result = drob1 / drob2;
+                            Console.WriteLine("=== Деление ===");
+                            Console.Write(drob1.GetStr() + " / " + drob2.GetStr() + " = ");
+                            result.Print();
+                        }
+                        catch (DivideByZeroException ex)
+                        {
+                            Console.WriteLine("=== Деление ===");
+                            Console.WriteLine("Ошибка: " + ex.Message);
+                        }
                         Console.WriteLine("\n\nНажмите любую клавишу для возврата в меню...");
                         Console.ReadKey();
                         break;
